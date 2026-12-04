@@ -99,7 +99,9 @@ public abstract class AbstractInsertTask implements Runnable {
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            writerTask.reportWorkerFailure(e);
+            if (!isStop()) {
+                writerTask.reportWorkerFailure(e);
+            }
         } catch (Throwable e) {
             if (!isStop()) {
                 writerTask.reportWorkerFailure(e);
@@ -132,7 +134,9 @@ public abstract class AbstractInsertTask implements Runnable {
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new IllegalStateException("OceanBase insert task interrupted", e);
+            CancellationException cancelled = new CancellationException("OceanBase insert task interrupted");
+            cancelled.initCause(e);
+            throw cancelled;
         }
     }
 
