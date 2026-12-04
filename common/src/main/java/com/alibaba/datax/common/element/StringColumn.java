@@ -18,7 +18,7 @@ public class StringColumn extends Column {
 	}
 
 	public StringColumn(final String rawData) {
-		super(rawData, Column.Type.STRING, rawData == null ? 0 : StringCast.asBytes(rawData).length);
+		super(rawData, Column.Type.STRING, StringCast.byteSize(rawData));
 	}
 
 	@Override

@@ -117,6 +117,29 @@ public class ColumnTest {
     }
 
     @Test
+    @DisplayName("字节数与 JDK 对边界字符和孤立代理项的编码结果一致")
+    public void testStringColumnByteSizeMatchesEncodedLength() {
+        String[] values = {"", "ASCII", "ABCD", "ABCD中", "ABCDE中", "ABCDEF中", "ABCDEFG中",
+                "\u007f\u0080\u07ff\u0800\uffff",
+                "😀中文Aé", "\ud800", "\udc00", "\ud800\ud800\udc00\udc00", "\ud800A"};
+        Configuration config = Configuration.newDefault();
+        String previousEncoding = StringCast.encoding.name();
+        try {
+            for (String name : new String[]{"UTF-8", "UTF-16LE", "UTF-16BE", "UTF-16", "GB18030"}) {
+                config.set("common.column.encoding", name);
+                ColumnCast.bind(config);
+                Charset charset = Charset.forName(name);
+                for (String value : values) {
+                    assertEquals(value.getBytes(charset).length, new StringColumn(value).getByteSize(), name);
+                }
+            }
+        } finally {
+            config.set("common.column.encoding", previousEncoding);
+            ColumnCast.bind(config);
+        }
+    }
+
+    @Test
     @DisplayName("LongColumn 构造与各类型转换")
     public void testLongColumn() {
         LongColumn column = new LongColumn("100");

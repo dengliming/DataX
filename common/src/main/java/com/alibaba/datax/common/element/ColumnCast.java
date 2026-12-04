@@ -136,6 +136,47 @@ class StringCast {
 	static byte[] asBytes(final String value) {
 		return value == null ? null : value.getBytes(encoding);
 	}
+
+	static int byteSize(final String value) {
+		if (value == null) {
+			return 0;
+		}
+		if (StandardCharsets.UTF_8.equals(encoding)) {
+			return utf8Length(value);
+		}
+		if (StandardCharsets.UTF_16LE.equals(encoding) || StandardCharsets.UTF_16BE.equals(encoding)) {
+			return Math.multiplyExact(value.length(), 2);
+		}
+		return value.getBytes(encoding).length;
+	}
+
+	private static int utf8Length(final String value) {
+		int length = value.length();
+		int i = 0;
+		// Check four code units per branch for ASCII fields and ASCII prefixes.
+		while (i <= length - 4 && (value.charAt(i) | value.charAt(i + 1)
+				| value.charAt(i + 2) | value.charAt(i + 3)) < 0x80) {
+			i += 4;
+		}
+		long bytes = length;
+		for (; i < length; i++) {
+			char c = value.charAt(i);
+			if (c < 0x80) {
+				continue;
+			}
+			if (c < 0x800) {
+				bytes++;
+			} else if (!Character.isSurrogate(c)) {
+				bytes += 2;
+			} else if (Character.isHighSurrogate(c) && i + 1 < length
+					&& Character.isLowSurrogate(value.charAt(i + 1))) {
+				bytes += 2;
+				i++;
+			}
+			// String.getBytes(UTF_8) replaces each unpaired surrogate with one '?' byte.
+		}
+		return Math.toIntExact(bytes);
+	}
 }
 
 /**
